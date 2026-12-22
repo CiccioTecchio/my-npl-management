@@ -87,15 +87,15 @@ Records a customer's application for review by an operator. A request may genera
 
 Represents a financing arrangement monitored by an operator.
 
-| Attribute               | Type            | Constraints                      | Description                    |
-| ----------------------- | --------------- | -------------------------------- | ------------------------------ |
-| `loan_id`               | `bigint`        | Primary key                      | Loan identifier.               |
+| Attribute               | Type            | Constraints                                  | Description                       |
+| ----------------------- | --------------- | -------------------------------------------- | --------------------------------- |
+| `loan_id`               | `bigint`        | Primary key                                  | Loan identifier.                  |
 | `loan_request_id`       | `bigint`        | Not null, unique, foreign key → Loan Request | Request that originated the loan. |
-| `operator_id`           | `bigint`        | Not null, foreign key → Operator | Operator monitoring the loan.  |
-| `customer_id`           | `bigint`        | Not null, foreign key → Customer | Customer who owns the loan.    |
-| `principal_amount`      | `numeric(19,2)` | Not null, positive               | Original amount financed.      |
-| `started_at`            | `date`          | Not null                         | Loan start date.               |
-| `credit_classification` | `varchar(30)`   | Not null                         | Current credit classification. |
+| `operator_id`           | `bigint`        | Not null, foreign key → Operator             | Operator monitoring the loan.     |
+| `customer_id`           | `bigint`        | Not null, foreign key → Customer             | Customer who owns the loan.       |
+| `principal_amount`      | `numeric(19,2)` | Not null, positive                           | Original amount financed.         |
+| `started_at`            | `date`          | Not null                                     | Loan start date.                  |
+| `credit_classification` | `varchar(30)`   | Not null                                     | Current credit classification.    |
 
 Each loan originates from exactly one request. The loan's customer must match the customer who submitted that request. The foreign keys alone do not enforce this cross-entity rule; the backend must validate it when creating the loan.
 
