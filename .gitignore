@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+target/
+
+# Logs and temporary files
+*.log
+*.local
+*.tsbuildinfo
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# IDE and OS files
+.idea/
+.vscode/mcp.json
+*.iml
+.DS_Store
+Thumbs.db
+.codegraph/

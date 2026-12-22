@@ -1,0 +1,37 @@
+{
+  "name": "my-npl-management",
+  "version": "0.0.1",
+  "description": "simple npl management dashboard",
+  "keywords": [
+    "npl",
+    "typescript",
+    "react",
+    "dashboard",
+    "spring-boot",
+    "postgresql"
+  ],
+  "workspaces": [
+    "apps/front-end"
+  ],
+  "homepage": "https://github.com/CiccioTecchio/my-npl-management#readme",
+  "bugs": {
+    "url": "https://github.com/CiccioTecchio/my-npl-management/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CiccioTecchio/my-npl-management.git"
+  },
+  "license": "MIT",
+  "author": "Francesco Vicidomini",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "dev:frontend": "npm run dev --workspace=apps/front-end",
+    "build:frontend": "npm run build --workspace=apps/front-end",
+    "test:frontend": "npm run test --workspace=apps/front-end",
+    "dev:backend": "cd apps/npl-backend && ./mvnw spring-boot:run",
+    "test:backend": "cd apps/npl-backend && ./mvnw test",
+    "infra:up": "sudo docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "sudo docker compose -f infra/docker-compose.yml down"
+  }
+}
