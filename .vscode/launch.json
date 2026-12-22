@@ -6,6 +6,13 @@
   "configurations": [
     {
       "type": "java",
+      "name": "NPL Backend",
+      "request": "launch",
+      "mainClass": "dev.francescovicidomini.npl_backend.NplBackendApplication",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "type": "java",
       "name": "Current File",
       "request": "launch",
       "mainClass": "${file}"

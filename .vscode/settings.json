@@ -1,12 +1,14 @@
 {
   "java.server.launchMode": "Standard",
   "java.import.maven.enabled": true,
+  "java.autobuild.enabled": true,
   "[java]": {
     "editor.defaultFormatter": "redhat.java",
     "editor.formatOnSave": true
   },
   "cSpell.words": [
     "codegraph",
+    "dtos",
     "flywaydb",
     "healthcheck",
     "isready",
@@ -14,5 +16,6 @@
     "nvmrc",
     "Sofferenze",
     "temurin"
-  ]
+  ],
+  "java.compile.nullAnalysis.mode": "automatic"
 }
