@@ -30,7 +30,7 @@ CREATE TABLE loan_request (
     operator_id BIGINT NOT NULL REFERENCES operator (operator_id),
     requested_amount NUMERIC(19, 2) NOT NULL CHECK (requested_amount > 0),
     submitted_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'))
+    status VARCHAR(20) NOT NULL CONSTRAINT loan_request_status_check CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED'))
 );
 
 CREATE TABLE loan (

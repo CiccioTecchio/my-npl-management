@@ -88,6 +88,8 @@ Records a customer's application for review by an operator. A request may genera
 | `submitted_at`     | `timestamp with time zone` | Not null                         | Submission time.                              |
 | `status`           | `varchar(20)`              | Not null                         | Review status: `PENDING`, `APPROVED` or `REJECTED`. |
 
+The Java model maps these values by name using `LoanRequestStatus`. `PENDING` means awaiting a decision; `APPROVED` and `REJECTED` record the operator's decision. Status transitions are not yet implemented.
+
 ### Loan
 
 Represents a financing arrangement monitored by an operator.
