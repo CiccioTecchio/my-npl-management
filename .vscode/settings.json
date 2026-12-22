@@ -1,4 +1,10 @@
 {
+  "java.server.launchMode": "Standard",
+  "java.import.maven.enabled": true,
+  "[java]": {
+    "editor.defaultFormatter": "redhat.java",
+    "editor.formatOnSave": true
+  },
   "cSpell.words": [
     "codegraph",
     "flywaydb",
