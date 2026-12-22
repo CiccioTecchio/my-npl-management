@@ -49,15 +49,15 @@ Manages accounts, reviews loan requests and monitors loans.
 
 Owns an account and loans, submits loan requests and pays installments.
 
-| Attribute                   | Type           | Constraints          | Description                                                     |
-| --------------------------- | -------------- | -------------------- | --------------------------------------------------------------- |
-| `customer_id`               | `bigint`       | Primary key          | Customer identifier.                                            |
-| `first_name`                | `varchar(100)` | Not null             | First name.                                                     |
-| `last_name`                 | `varchar(100)` | Not null             | Last name.                                                      |
-| `date_of_birth`             | `date`         | Not null             | Date of birth.                                                  |
-| `place_of_birth`            | `varchar(100)` | Not null             | Place of birth.                                                 |
-| `municipality_of_residence` | `varchar(100)` | Not null             | Municipality of residence.                                      |
-| `tax_code`                  | `varchar(16)`  | Not null, unique     | Italian tax code.                                               |
+| Attribute                   | Type           | Constraints      | Description                |
+| --------------------------- | -------------- | ---------------- | -------------------------- |
+| `customer_id`               | `bigint`       | Primary key      | Customer identifier.       |
+| `first_name`                | `varchar(100)` | Not null         | First name.                |
+| `last_name`                 | `varchar(100)` | Not null         | Last name.                 |
+| `date_of_birth`             | `date`         | Not null         | Date of birth.             |
+| `place_of_birth`            | `varchar(100)` | Not null         | Place of birth.            |
+| `municipality_of_residence` | `varchar(100)` | Not null         | Municipality of residence. |
+| `tax_code`                  | `varchar(16)`  | Not null, unique | Italian tax code.          |
 
 The tax code is stored explicitly. The SQL format check requires 16 uppercase letters or digits; it does not verify the checksum or the correctness of the assigned code.
 
@@ -79,13 +79,13 @@ The unique customer reference permits at most one account per customer. Ensuring
 
 Records a customer's application for review by an operator. A request may generate at most one loan, or no loan.
 
-| Attribute          | Type                       | Constraints                      | Description                                   |
-| ------------------ | -------------------------- | -------------------------------- | --------------------------------------------- |
-| `loan_request_id`  | `bigint`                   | Primary key                      | Request identifier.                           |
-| `customer_id`      | `bigint`                   | Not null, foreign key → Customer | Customer submitting the request.              |
-| `operator_id`      | `bigint`                   | Not null, foreign key → Operator | Operator assigned to review the request.      |
-| `requested_amount` | `numeric(19,2)`            | Not null, positive               | Amount requested.                             |
-| `submitted_at`     | `timestamp with time zone` | Not null                         | Submission time.                              |
+| Attribute          | Type                       | Constraints                      | Description                                         |
+| ------------------ | -------------------------- | -------------------------------- | --------------------------------------------------- |
+| `loan_request_id`  | `bigint`                   | Primary key                      | Request identifier.                                 |
+| `customer_id`      | `bigint`                   | Not null, foreign key → Customer | Customer submitting the request.                    |
+| `operator_id`      | `bigint`                   | Not null, foreign key → Operator | Operator assigned to review the request.            |
+| `requested_amount` | `numeric(19,2)`            | Not null, positive               | Amount requested.                                   |
+| `submitted_at`     | `timestamp with time zone` | Not null                         | Submission time.                                    |
 | `status`           | `varchar(20)`              | Not null                         | Review status: `PENDING`, `APPROVED` or `REJECTED`. |
 
 The Java model maps these values by name using `LoanRequestStatus`. `PENDING` means awaiting a decision; `APPROVED` and `REJECTED` record the operator's decision. Status transitions are not yet implemented.
@@ -104,7 +104,7 @@ Represents a financing arrangement monitored by an operator.
 | `started_at`            | `date`          | Not null                                     | Loan start date.                  |
 | `credit_classification` | `varchar(30)`   | Not null                                     | Current credit classification.    |
 
-Each loan originates from exactly one request. The loan's customer must match the customer who submitted that request. The foreign keys alone do not enforce this cross-entity rule; validation must be implemented in the backend when loan creation is added.
+Each loan originates from exactly one request. The loan's customer must match the customer who submitted that request. The foreign keys alone do not enforce this cross-entity rule. The Java model checks it when Bean Validation runs; the future loan creation flow must invoke validation before persisting.
 
 ### Installment
 
