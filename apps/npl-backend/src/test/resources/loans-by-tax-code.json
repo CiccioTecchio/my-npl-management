@@ -1,0 +1,33 @@
+[
+  {
+    "loanId": 1,
+    "taxCode": "RSSLCU85C12H501Z",
+    "principalAmount": 1000.00,
+    "startedAt": "2026-01-05",
+    "creditClassification": "UTP",
+    "payments": [
+      {
+        "installmentId": 10,
+        "amount": 500.00,
+        "dueDate": "2026-02-05",
+        "paidAt": "2026-02-04T10:00:00Z",
+        "status": "PAID"
+      },
+      {
+        "installmentId": 11,
+        "amount": 500.00,
+        "dueDate": "2026-03-05",
+        "paidAt": null,
+        "status": "PENDING"
+      }
+    ]
+  },
+  {
+    "loanId": 2,
+    "taxCode": "RSSLCU85C12H501Z",
+    "principalAmount": 8000.00,
+    "startedAt": "2026-03-01",
+    "creditClassification": "PERFORMING",
+    "payments": []
+  }
+]

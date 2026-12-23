@@ -2,6 +2,8 @@ package dev.francescovicidomini.npl_backend.models;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import dev.francescovicidomini.npl_backend.models.enums.CreditClassificationStatus;
 import jakarta.persistence.Column;
@@ -14,7 +16,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import jakarta.validation.constraints.AssertTrue;
@@ -54,6 +58,10 @@ public class Loan {
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 30)
   private CreditClassificationStatus creditClassification;
+
+  @OneToMany(mappedBy = "loan", fetch = FetchType.LAZY)
+  @OrderBy("dueDate ASC")
+  private List<Installment> installments = new ArrayList<>();
 
   public Loan() {
   }
@@ -98,5 +106,9 @@ public class Loan {
 
   public CreditClassificationStatus getCreditClassification() {
     return creditClassification;
+  }
+
+  public List<Installment> getInstallments() {
+    return installments;
   }
 }
