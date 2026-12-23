@@ -1,0 +1,33 @@
+[
+  {
+    "loanId": 2,
+    "taxCode": "RSSLCU85C12H501Z",
+    "principalAmount": 8000.00,
+    "startedAt": "2026-03-01",
+    "creditClassification": "PERFORMING",
+    "payments": []
+  },
+  {
+    "loanId": 3,
+    "taxCode": "BNCGLI90L64F205V",
+    "principalAmount": 900.50,
+    "startedAt": "2026-01-05",
+    "creditClassification": "UTP",
+    "payments": [
+      {
+        "installmentId": 12,
+        "amount": 450.25,
+        "dueDate": "2026-02-05",
+        "paidAt": "2026-02-04T10:00:00Z",
+        "status": "PAID"
+      },
+      {
+        "installmentId": 13,
+        "amount": 450.25,
+        "dueDate": "2026-03-05",
+        "paidAt": null,
+        "status": "OVERDUE"
+      }
+    ]
+  }
+]

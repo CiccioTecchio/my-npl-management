@@ -25,6 +25,18 @@ public class LoanCtrl {
     this.loanService = loanService;
   }
 
+  @Operation(summary = "Get all loans", description = "Retrieve a list of all loans")
+  @ApiResponse(responseCode = "200", description = "Successfully retrieved all loans")
+  @ApiResponse(responseCode = "404", description = "Loans not found")
+  @GetMapping
+  public ResponseEntity<List<LoanResponse>> getLoans() {
+    List<LoanResponse> loans = loanService.getLoans();
+    if (loans.isEmpty()) {
+      return ResponseEntity.notFound().build();
+    }
+    return ResponseEntity.ok(loans);
+  }
+
   @Operation(summary = "Get customer loans and relative installments", description = "Retrieve a list of loans and relative installments associated with a customer by their tax code")
   @ApiResponse(responseCode = "200", description = "Successfully retrieved customer loans and relative installments")
   @ApiResponse(responseCode = "404", description = "Customer loans and relative installments not found")

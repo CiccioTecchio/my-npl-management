@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -33,9 +32,47 @@ class LoanCtrlTest {
   private static final String TAX_CODE = "RSSLCU85C12H501Z";
   private static final LoanResponse NEW_LOAN = new LoanResponse(2L, TAX_CODE, new BigDecimal("8000.00"),
       LocalDate.of(2026, 3, 1), CreditClassificationStatus.PERFORMING, List.of());
+  private static final LoanResponse OTHER_CUSTOMER_LOAN = new LoanResponse(3L, "BNCGLI90L64F205V",
+      new BigDecimal("900.50"), LocalDate.of(2026, 1, 5), CreditClassificationStatus.UTP, List.of(
+          new InstallmentResponse(12L, new BigDecimal("450.25"), LocalDate.of(2026, 2, 5),
+              Instant.parse("2026-02-04T10:00:00Z"), InstallmentStatus.PAID),
+          new InstallmentResponse(13L, new BigDecimal("450.25"), LocalDate.of(2026, 3, 5),
+              null, InstallmentStatus.OVERDUE)));
 
   private final LoanService service = mock(LoanService.class);
   private final LoanCtrl controller = new LoanCtrl(service);
+
+  @Test
+  void getLoansReturnsLoansFromDifferentCustomers() {
+    List<LoanResponse> loans = List.of(NEW_LOAN, OTHER_CUSTOMER_LOAN);
+    when(service.getLoans()).thenReturn(loans);
+
+    ResponseEntity<List<LoanResponse>> response = controller.getLoans();
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(loans, response.getBody());
+  }
+
+  @Test
+  void getLoansReturnsThePortfolioJsonContractWithoutATaxCode() throws Exception {
+    when(service.getLoans()).thenReturn(List.of(NEW_LOAN, OTHER_CUSTOMER_LOAN));
+    String expected = new ClassPathResource("loans.json").getContentAsString(StandardCharsets.UTF_8);
+
+    standaloneSetup(controller).build().perform(get("/api/loans"))
+        .andExpect(status().isOk())
+        .andExpect(content().json(expected, JsonCompareMode.STRICT));
+  }
+
+  @Test
+  void getLoansReturnsNotFoundWithoutBodyWhenThePortfolioIsEmpty() throws Exception {
+    when(service.getLoans()).thenReturn(List.of());
+
+    standaloneSetup(controller).build().perform(get("/api/loans"))
+        .andExpect(status().isNotFound())
+        .andExpect(content().string(""));
+
+    verify(service).getLoans();
+  }
 
   @Test
   void returnsOkEvenWhenTheLoanHasNoInstallments() {
@@ -74,10 +111,4 @@ class LoanCtrlTest {
         .andExpect(content().json(expected, JsonCompareMode.STRICT));
   }
 
-  @Test
-  void missingTaxCodeDoesNotInvokeTheService() throws Exception {
-    standaloneSetup(controller).build().perform(get("/api/loans")).andExpect(status().isNotFound());
-
-    verifyNoInteractions(service);
-  }
 }

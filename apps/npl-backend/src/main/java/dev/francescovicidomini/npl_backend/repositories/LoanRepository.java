@@ -10,6 +10,14 @@ import dev.francescovicidomini.npl_backend.models.Loan;
 public interface LoanRepository extends JpaRepository<Loan, Long> {
 
   @Query("""
+        SELECT l
+        FROM Loan l
+        JOIN FETCH l.customer
+        LEFT JOIN FETCH l.installments
+      """)
+  List<Loan> getLoans();
+
+  @Query("""
         SELECT DISTINCT l
         FROM Loan l
         JOIN FETCH l.customer

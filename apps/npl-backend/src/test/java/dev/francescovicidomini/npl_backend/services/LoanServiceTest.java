@@ -28,6 +28,39 @@ class LoanServiceTest {
   private final LoanService service = new LoanService(repository);
 
   @Test
+  void getLoansMapsEachLoanWithItsOwnCustomerAndInstallments() {
+    String otherTaxCode = "BNCGLI90L64F205V";
+    Loan first = loan(9L, TAX_CODE, "8000.00", LocalDate.of(2026, 3, 1), CreditClassificationStatus.PERFORMING);
+    when(first.getInstallments()).thenReturn(List.of());
+    Loan second = loan(3L, otherTaxCode, "450.25", LocalDate.of(2026, 1, 5), CreditClassificationStatus.UTP);
+    Installment overdue = new Installment();
+    overdue.setInstallmentId(13L);
+    overdue.setAmount(new BigDecimal("450.25"));
+    overdue.setDueDate(LocalDate.of(2026, 2, 5));
+    overdue.setStatus(InstallmentStatus.OVERDUE);
+    when(second.getInstallments()).thenReturn(List.of(overdue));
+    when(repository.getLoans()).thenReturn(List.of(first, second));
+
+    List<LoanResponse> result = service.getLoans();
+
+    assertEquals(List.of(
+        new LoanResponse(9L, TAX_CODE, new BigDecimal("8000.00"), LocalDate.of(2026, 3, 1),
+            CreditClassificationStatus.PERFORMING, List.of()),
+        new LoanResponse(3L, otherTaxCode, new BigDecimal("450.25"), LocalDate.of(2026, 1, 5),
+            CreditClassificationStatus.UTP, List.of(
+                new InstallmentResponse(13L, new BigDecimal("450.25"), LocalDate.of(2026, 2, 5),
+                    null, InstallmentStatus.OVERDUE)))), result);
+  }
+
+  @Test
+  void getLoansReturnsAnEmptyListWhenThePortfolioIsEmpty() {
+    when(repository.getLoans()).thenReturn(List.of());
+
+    assertEquals(List.of(), service.getLoans());
+    verify(repository).getLoans();
+  }
+
+  @Test
   void mapsEveryLoanAndKeepsInstallmentsWithTheirOwnLoanInRepositoryOrder() {
     Installment paid = new Installment();
     paid.setInstallmentId(10L);
@@ -42,9 +75,9 @@ class LoanServiceTest {
     unpaid.setDueDate(LocalDate.of(2026, 3, 1));
     unpaid.setStatus(InstallmentStatus.UNPAID);
 
-    Loan existing = loan(7L, "1000.00", LocalDate.of(2026, 1, 1), CreditClassificationStatus.PAST_DUE);
+    Loan existing = loan(7L, TAX_CODE, "1000.00", LocalDate.of(2026, 1, 1), CreditClassificationStatus.PAST_DUE);
     when(existing.getInstallments()).thenReturn(List.of(paid, unpaid));
-    Loan newLoan = loan(9L, "8000.00", LocalDate.of(2026, 7, 1), CreditClassificationStatus.PERFORMING);
+    Loan newLoan = loan(9L, TAX_CODE, "8000.00", LocalDate.of(2026, 7, 1), CreditClassificationStatus.PERFORMING);
     when(newLoan.getInstallments()).thenReturn(List.of());
     when(repository.getLoansAndRelativeInstallmentsByTaxCode(TAX_CODE)).thenReturn(List.of(existing, newLoan));
 
@@ -69,9 +102,9 @@ class LoanServiceTest {
     verify(repository).getLoansAndRelativeInstallmentsByTaxCode(TAX_CODE);
   }
 
-  private Loan loan(long id, String amount, LocalDate start, CreditClassificationStatus classification) {
+  private Loan loan(long id, String taxCode, String amount, LocalDate start, CreditClassificationStatus classification) {
     Customer customer = mock(Customer.class);
-    when(customer.getTaxCode()).thenReturn(TAX_CODE);
+    when(customer.getTaxCode()).thenReturn(taxCode);
     Loan loan = mock(Loan.class);
     when(loan.getLoanId()).thenReturn(id);
     when(loan.getCustomer()).thenReturn(customer);
