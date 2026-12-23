@@ -59,8 +59,88 @@ VALUES ('demo.operator', '$2b$12$oy9nGUhA1oMRdWkvXgoJu.Nq5Edf1WXX6iCSvIdw2xK.d0M
 
 INSERT INTO customer (first_name, last_name, date_of_birth, place_of_birth, municipality_of_residence, tax_code)
 VALUES
-    ('Luca', 'Rossi', '1985-03-12', 'Roma', 'Roma', 'RSSLCU85C12H501Z'),
-    ('Giulia', 'Bianchi', '1990-07-24', 'Milano', 'Milano', 'BNCGLI90L64F205V'),
-    ('Marco', 'Verdi', '1978-11-05', 'Torino', 'Torino', 'VRDMRC78S05L219O'),
-    ('Sara', 'Romano', '1993-01-18', 'Roma', 'Roma', 'RMNSRA93A58H501F'),
-    ('Paolo', 'Ferrari', '1982-09-30', 'Milano', 'Milano', 'FRRPLA82P30F205E');
+    ('Luca', 'Rossi', TO_DATE('12-03-1985', 'DD-MM-YYYY'), 'Roma', 'Roma', 'RSSLCU85C12H501Z'),
+    ('Giulia', 'Bianchi', TO_DATE('24-07-1990', 'DD-MM-YYYY'), 'Milano', 'Milano', 'BNCGLI90L64F205V'),
+    ('Marco', 'Verdi', TO_DATE('05-11-1978', 'DD-MM-YYYY'), 'Torino', 'Torino', 'VRDMRC78S05L219O'),
+    ('Sara', 'Romano', TO_DATE('18-01-1993', 'DD-MM-YYYY'), 'Roma', 'Roma', 'RMNSRA93A58H501F'),
+    ('Paolo', 'Ferrari', TO_DATE('30-09-1982', 'DD-MM-YYYY'), 'Milano', 'Milano', 'FRRPLA82P30F205E');
+
+-- Run this block once after loading the demo operator and customers.
+BEGIN;
+SET LOCAL TIME ZONE 'Europe/Rome';
+
+INSERT INTO bank_account (iban, customer_id, operator_id, opened_at, balance)
+SELECT a.iban, c.customer_id, o.operator_id, CURRENT_DATE - a.days_open, a.balance
+FROM (VALUES
+    ('RSSLCU85C12H501Z', 'IT67M9999900000000000000001', 730, 12450.75),
+    ('BNCGLI90L64F205V', 'IT44N9999900000000000000002', 520,   320.40),
+    ('VRDMRC78S05L219O', 'IT21O9999900000000000000003', 460,   850.00),
+    ('RMNSRA93A58H501F', 'IT95P9999900000000000000004', 900,     0.00),
+    ('FRRPLA82P30F205E', 'IT72Q9999900000000000000005', 180,  4100.25)
+) AS a(tax_code, iban, days_open, balance)
+JOIN customer c ON c.tax_code = a.tax_code
+JOIN operator o ON o.username = 'demo.operator';
+
+-- Paolo has two applications and no active loan.
+INSERT INTO loan_request (customer_id, operator_id, requested_amount, submitted_at, status)
+SELECT c.customer_id, o.operator_id, r.amount, CURRENT_DATE - r.days_ago + TIME '09:00', r.status
+FROM (VALUES
+    (25000.00, 60, 'REJECTED'),
+    ( 7500.00,  1, 'PENDING')
+) AS r(amount, days_ago, status)
+JOIN customer c ON c.tax_code = 'FRRPLA82P30F205E'
+JOIN operator o ON o.username = 'demo.operator';
+
+-- Each approved request precedes its loan by seven days.
+-- Luca's newest loan has no installments yet.
+WITH approved AS (
+    SELECT c.customer_id, o.operator_id, s.amount, CURRENT_DATE - s.days_ago AS started_at,
+           s.classification
+    FROM (VALUES
+        ('RSSLCU85C12H501Z',  4000.00,  90, 'PERFORMING'),
+        ('RSSLCU85C12H501Z',  8000.00,   0, 'PERFORMING'),
+        ('BNCGLI90L64F205V',  6000.00, 121, 'PAST_DUE'),
+        ('VRDMRC78S05L219O', 10000.00,  75, 'UTP'),
+        ('RMNSRA93A58H501F', 12000.00, 180, 'BAD_LOAN')
+    ) AS s(tax_code, amount, days_ago, classification)
+    JOIN customer c ON c.tax_code = s.tax_code
+    JOIN operator o ON o.username = 'demo.operator'
+), requests AS (
+    INSERT INTO loan_request (customer_id, operator_id, requested_amount, submitted_at, status)
+    SELECT customer_id, operator_id, amount, started_at - 7 + TIME '10:00', 'APPROVED'
+    FROM approved
+    RETURNING loan_request_id, customer_id, requested_amount
+), loans AS (
+    INSERT INTO loan (loan_request_id, operator_id, customer_id, principal_amount, started_at, credit_classification)
+    SELECT r.loan_request_id, a.operator_id, a.customer_id, a.amount, a.started_at, a.classification
+    FROM approved a
+    JOIN requests r ON r.customer_id = a.customer_id AND r.requested_amount = a.amount
+    RETURNING loan_id, customer_id, principal_amount, started_at
+)
+-- Four equal installments per schedule. Dates are offsets from the loan start.
+INSERT INTO installment (loan_id, amount, due_date, paid_at, status)
+SELECT l.loan_id, l.principal_amount / 4, l.started_at + i.due_day,
+       l.started_at + i.paid_day + TIME '12:00', i.status
+FROM loans l
+JOIN customer c ON c.customer_id = l.customer_id
+JOIN (VALUES
+    ('RSSLCU85C12H501Z',  30,   28, 'PAID'),
+    ('RSSLCU85C12H501Z',  60,   65, 'PAID_LATE'),
+    ('RSSLCU85C12H501Z',  90, NULL, 'PENDING'),
+    ('RSSLCU85C12H501Z', 120, NULL, 'PENDING'),
+    ('BNCGLI90L64F205V',  30, NULL, 'UNPAID'),
+    ('BNCGLI90L64F205V',  60, NULL, 'OVERDUE'),
+    ('BNCGLI90L64F205V',  90, NULL, 'OVERDUE'),
+    ('BNCGLI90L64F205V', 120, NULL, 'OVERDUE'),
+    ('VRDMRC78S05L219O',  30,   30, 'PAID'),
+    ('VRDMRC78S05L219O',  60, NULL, 'OVERDUE'),
+    ('VRDMRC78S05L219O',  90, NULL, 'PENDING'),
+    ('VRDMRC78S05L219O', 120, NULL, 'PENDING'),
+    ('RMNSRA93A58H501F',  30,   43, 'PAID_LATE'),
+    ('RMNSRA93A58H501F',  60, NULL, 'UNPAID'),
+    ('RMNSRA93A58H501F',  90, NULL, 'OVERDUE'),
+    ('RMNSRA93A58H501F', 120, NULL, 'OVERDUE')
+) AS i(tax_code, due_day, paid_day, status) ON i.tax_code = c.tax_code
+WHERE l.started_at < CURRENT_DATE;
+
+COMMIT;
