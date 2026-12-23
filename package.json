@@ -31,7 +31,7 @@
     "test:frontend": "npm run test --workspace=apps/front-end",
     "dev:backend": "cd apps/npl-backend && ./mvnw spring-boot:run",
     "test:backend": "cd apps/npl-backend && ./mvnw test",
-    "infra:up": "sudo docker compose -f infra/docker-compose.yml up -d",
-    "infra:down": "sudo docker compose -f infra/docker-compose.yml down"
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down"
   }
 }
