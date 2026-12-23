@@ -11,6 +11,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.francescovicidomini.npl_backend.dtos.InstallmentResponse;
 import dev.francescovicidomini.npl_backend.dtos.LoanResponse;
@@ -100,6 +102,24 @@ class LoanServiceTest {
 
     assertEquals(List.of(), service.getLoansAndRelativeInstallmentsByTaxCode(TAX_CODE));
     verify(repository).getLoansAndRelativeInstallmentsByTaxCode(TAX_CODE);
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "PERFORMING, 1", "PAST_DUE, 2", "UTP, 3", "BAD_LOAN, 4" })
+  void getLoansByCreditClassificationDistinguishesAllClassesForTheSameCustomer(
+      CreditClassificationStatus classification, long expectedLoanId) {
+    LocalDate start = LocalDate.of(2026, 1, 5);
+    List<Loan> loans = List.of(
+        loan(1L, TAX_CODE, "500.00", start, CreditClassificationStatus.PERFORMING),
+        loan(2L, TAX_CODE, "500.00", start, CreditClassificationStatus.PAST_DUE),
+        loan(3L, TAX_CODE, "500.00", start, CreditClassificationStatus.UTP),
+        loan(4L, TAX_CODE, "500.00", start, CreditClassificationStatus.BAD_LOAN));
+    when(repository.findAll()).thenReturn(loans);
+
+    List<LoanResponse> result = service.getLoansAndRelativeInstallmentsByCreditClassification(classification);
+
+    assertEquals(List.of(new LoanResponse(expectedLoanId, TAX_CODE, new BigDecimal("500.00"), start,
+        classification, List.of())), result);
   }
 
   @Test
