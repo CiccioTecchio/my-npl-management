@@ -2,6 +2,9 @@ package dev.francescovicidomini.npl_backend.models;
 
 import java.time.Instant;
 import java.time.LocalDate;
+
+import dev.francescovicidomini.npl_backend.models.enums.InstallmentStatus;
+
 import java.math.BigDecimal;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

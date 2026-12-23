@@ -3,6 +3,7 @@ package dev.francescovicidomini.npl_backend.models;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import dev.francescovicidomini.npl_backend.models.enums.LoanRequestStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
