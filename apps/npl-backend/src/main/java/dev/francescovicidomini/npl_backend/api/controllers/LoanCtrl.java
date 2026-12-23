@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.francescovicidomini.npl_backend.dtos.LoanResponse;
+import dev.francescovicidomini.npl_backend.models.enums.CreditClassificationStatus;
 import dev.francescovicidomini.npl_backend.services.LoanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -43,6 +44,23 @@ public class LoanCtrl {
   @GetMapping("/{taxCode}")
   public ResponseEntity<List<LoanResponse>> getLoansAndRelativeInstallmentsByTaxCode(@PathVariable String taxCode) {
     List<LoanResponse> loans = loanService.getLoansAndRelativeInstallmentsByTaxCode(taxCode);
+    if (loans.isEmpty()) {
+      return ResponseEntity.notFound().build();
+    }
+    return ResponseEntity.ok(loans);
+  }
+
+  @Operation(summary = "Get loans and relative installments by credit classification", description = "Retrieve a list of loans and relative installments associated with a customer by their tax code and credit classification")
+  @ApiResponse(responseCode = "200", description = "Successfully retrieved loans and relative installments by credit classification")
+  @ApiResponse(responseCode = "404", description = "Loans and relative installments by credit classification not found")
+  @ApiResponse(responseCode = "400", description = "Invalid credit classification status")
+  @GetMapping("/credit-classification/{creditClassification}")
+  public ResponseEntity<List<LoanResponse>> getLoansAndRelativeInstallmentsByCreditClassification(
+      @PathVariable CreditClassificationStatus creditClassification) {
+    if (creditClassification == null) {
+      return ResponseEntity.badRequest().build();
+    }
+    List<LoanResponse> loans = loanService.getLoansAndRelativeInstallmentsByCreditClassification(creditClassification);
     if (loans.isEmpty()) {
       return ResponseEntity.notFound().build();
     }

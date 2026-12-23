@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
@@ -17,6 +19,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +34,7 @@ import dev.francescovicidomini.npl_backend.models.enums.InstallmentStatus;
 import dev.francescovicidomini.npl_backend.services.LoanService;
 
 class LoanCtrlTest {
+  private static final String CLASSIFICATION_PATH = "/api/loans/credit-classification/{creditClassification}";
   private static final String TAX_CODE = "RSSLCU85C12H501Z";
   private static final LoanResponse NEW_LOAN = new LoanResponse(2L, TAX_CODE, new BigDecimal("8000.00"),
       LocalDate.of(2026, 3, 1), CreditClassificationStatus.PERFORMING, List.of());
@@ -111,4 +117,50 @@ class LoanCtrlTest {
         .andExpect(content().json(expected, JsonCompareMode.STRICT));
   }
 
+  @ParameterizedTest
+  @EnumSource(CreditClassificationStatus.class)
+  void getLoansByCreditClassificationReturnsMatchingLoansAndInstallments(CreditClassificationStatus classification)
+      throws Exception {
+    LoanResponse loan = new LoanResponse(3L, TAX_CODE, new BigDecimal("900.50"), LocalDate.of(2026, 1, 5),
+        classification, OTHER_CUSTOMER_LOAN.payments());
+    when(service.getLoansAndRelativeInstallmentsByCreditClassification(classification)).thenReturn(List.of(loan));
+
+    standaloneSetup(controller).build().perform(get(CLASSIFICATION_PATH, classification.name()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].loanId").value(3))
+        .andExpect(jsonPath("$[0].creditClassification").value(classification.name()))
+        .andExpect(jsonPath("$[0].payments[0].status").value("PAID"))
+        .andExpect(jsonPath("$[0].payments[1].status").value("OVERDUE"));
+  }
+
+  @Test
+  void getLoansByCreditClassificationReturnsNotFoundWithoutBodyWhenNoLoansMatch() throws Exception {
+    when(service.getLoansAndRelativeInstallmentsByCreditClassification(CreditClassificationStatus.UTP))
+        .thenReturn(List.of());
+
+    standaloneSetup(controller).build().perform(get(CLASSIFICATION_PATH, "UTP"))
+        .andExpect(status().isNotFound())
+        .andExpect(content().string(""));
+
+    verify(service).getLoansAndRelativeInstallmentsByCreditClassification(CreditClassificationStatus.UTP);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "UNKNOWN", "utp" })
+  void getLoansByCreditClassificationRejectsInvalidPathValues(String value) throws Exception {
+    standaloneSetup(controller).build().perform(get(CLASSIFICATION_PATH, value))
+        .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void getLoansByCreditClassificationRejectsNullWithoutCallingTheService() {
+    ResponseEntity<List<LoanResponse>> response = controller.getLoansAndRelativeInstallmentsByCreditClassification(null);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertNull(response.getBody());
+    verifyNoInteractions(service);
+  }
 }

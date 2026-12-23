@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import dev.francescovicidomini.npl_backend.dtos.InstallmentResponse;
 import dev.francescovicidomini.npl_backend.dtos.LoanResponse;
 import dev.francescovicidomini.npl_backend.models.Loan;
+import dev.francescovicidomini.npl_backend.models.enums.CreditClassificationStatus;
 import dev.francescovicidomini.npl_backend.repositories.LoanRepository;
 
 @Service
@@ -23,6 +24,13 @@ public class LoanService {
 
   public List<LoanResponse> getLoansAndRelativeInstallmentsByTaxCode(String taxCode) {
     return loanRepository.getLoansAndRelativeInstallmentsByTaxCode(taxCode).stream()
+        .map(loan -> this.parseLoanToLoanResponse(loan))
+        .toList();
+  }
+
+  public List<LoanResponse> getLoansAndRelativeInstallmentsByCreditClassification(CreditClassificationStatus ccStatus) {
+    return loanRepository.findAll().stream()
+        .filter(loan -> loan.getCreditClassification() == ccStatus)
         .map(loan -> this.parseLoanToLoanResponse(loan))
         .toList();
   }

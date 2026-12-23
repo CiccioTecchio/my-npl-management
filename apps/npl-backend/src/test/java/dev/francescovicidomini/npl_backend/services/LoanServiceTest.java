@@ -102,6 +102,51 @@ class LoanServiceTest {
     verify(repository).getLoansAndRelativeInstallmentsByTaxCode(TAX_CODE);
   }
 
+  @Test
+  void getLoansByCreditClassificationKeepsOnlyMatchingLoansAndTheirOwnInstallments() {
+    String otherTaxCode = "BNCGLI90L64F205V";
+    LocalDate start = LocalDate.of(2026, 1, 5);
+    Loan first = loan(1L, TAX_CODE, "450.25", start, CreditClassificationStatus.UTP);
+    Loan excluded = loan(2L, TAX_CODE, "1200.00", start, CreditClassificationStatus.BAD_LOAN);
+    Loan second = loan(3L, otherTaxCode, "8000.00", start, CreditClassificationStatus.UTP);
+    Installment paid = new Installment();
+    paid.setInstallmentId(12L);
+    paid.setAmount(new BigDecimal("450.25"));
+    paid.setDueDate(LocalDate.of(2026, 2, 5));
+    paid.setPaidAt(Instant.parse("2026-02-04T10:00:00Z"));
+    paid.setStatus(InstallmentStatus.PAID);
+    when(first.getInstallments()).thenReturn(List.of(paid));
+    when(second.getInstallments()).thenReturn(List.of());
+    when(repository.findAll()).thenReturn(List.of(first, excluded, second));
+
+    List<LoanResponse> result = service.getLoansAndRelativeInstallmentsByCreditClassification(
+        CreditClassificationStatus.UTP);
+
+    assertEquals(List.of(
+        new LoanResponse(1L, TAX_CODE, new BigDecimal("450.25"), start, CreditClassificationStatus.UTP,
+            List.of(new InstallmentResponse(12L, new BigDecimal("450.25"), LocalDate.of(2026, 2, 5),
+                Instant.parse("2026-02-04T10:00:00Z"), InstallmentStatus.PAID))),
+        new LoanResponse(3L, otherTaxCode, new BigDecimal("8000.00"), start, CreditClassificationStatus.UTP,
+            List.of())), result);
+  }
+
+  @Test
+  void getLoansByCreditClassificationReturnsAnEmptyListWhenOnlyOtherClassificationsExist() {
+    Loan loan = loan(1L, TAX_CODE, "500.00", LocalDate.of(2026, 1, 5), CreditClassificationStatus.UTP);
+    when(repository.findAll()).thenReturn(List.of(loan));
+
+    assertEquals(List.of(), service.getLoansAndRelativeInstallmentsByCreditClassification(
+        CreditClassificationStatus.PAST_DUE));
+  }
+
+  @Test
+  void getLoansByCreditClassificationReturnsAnEmptyListWhenThePortfolioIsEmpty() {
+    when(repository.findAll()).thenReturn(List.of());
+
+    assertEquals(List.of(), service.getLoansAndRelativeInstallmentsByCreditClassification(
+        CreditClassificationStatus.PERFORMING));
+  }
+
   private Loan loan(long id, String taxCode, String amount, LocalDate start, CreditClassificationStatus classification) {
     Customer customer = mock(Customer.class);
     when(customer.getTaxCode()).thenReturn(taxCode);
