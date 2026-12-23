@@ -40,7 +40,8 @@ CREATE TABLE loan (
     customer_id BIGINT NOT NULL REFERENCES customer (customer_id),
     principal_amount NUMERIC(19, 2) NOT NULL CHECK (principal_amount > 0),
     started_at DATE NOT NULL,
-    credit_classification VARCHAR(30) NOT NULL
+    credit_classification VARCHAR(30) NOT NULL CONSTRAINT loan_credit_classification_check
+        CHECK (credit_classification IN ('PERFORMING', 'PAST_DUE', 'UTP', 'BAD_LOAN'))
 );
 
 CREATE TABLE installment (
